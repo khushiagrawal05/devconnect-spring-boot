@@ -2,12 +2,13 @@ package com.devconnect.devconnect.service;
 
 import com.devconnect.devconnect.dto.AuthResponse;
 import com.devconnect.devconnect.dto.LoginRequest;
+import com.devconnect.devconnect.dto.PublicUserResponse;
 import com.devconnect.devconnect.dto.RegisterRequest;
+import com.devconnect.devconnect.dto.UpdateProfileRequest;
 import com.devconnect.devconnect.dto.UserResponse;
 import com.devconnect.devconnect.model.User;
 import com.devconnect.devconnect.repository.UserRepository;
 import com.devconnect.devconnect.security.JwtService;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -51,10 +52,40 @@ public class UserService {
     }
 
     public UserResponse getByEmail(String email) {
-        User user = userRepository.findByEmail(email)
+        return toResponse(findUserByEmail(email));
+    }
+
+    public UserResponse updateProfile(String email, UpdateProfileRequest request) {
+        User user = findUserByEmail(email);
+
+        boolean usernameChanged = !user.getUsername().equals(request.username());
+        if (usernameChanged && userRepository.existsByUsername(request.username())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
+        }
+
+        user.setUsername(request.username());
+        user.setBio(request.bio());
+
+        return toResponse(userRepository.save(user));
+    }
+
+    public PublicUserResponse getPublicProfile(Long id) {
+        User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "User not found"));
-        return toResponse(user);
+
+        return new PublicUserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getBio(),
+                user.getCreatedAt()
+        );
+    }
+
+    private User findUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
     }
 
     private UserResponse toResponse(User user) {
