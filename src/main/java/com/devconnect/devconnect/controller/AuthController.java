@@ -1,5 +1,7 @@
 package com.devconnect.devconnect.controller;
 
+import com.devconnect.devconnect.dto.AuthResponse;
+import com.devconnect.devconnect.dto.LoginRequest;
 import com.devconnect.devconnect.dto.RegisterRequest;
 import com.devconnect.devconnect.dto.UserResponse;
 import com.devconnect.devconnect.service.UserService;
@@ -21,7 +23,11 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse response = userService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(userService.login(request));
     }
 }

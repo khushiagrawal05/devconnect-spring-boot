@@ -1,9 +1,13 @@
 package com.devconnect.devconnect.service;
 
+import com.devconnect.devconnect.dto.AuthResponse;
+import com.devconnect.devconnect.dto.LoginRequest;
 import com.devconnect.devconnect.dto.RegisterRequest;
 import com.devconnect.devconnect.dto.UserResponse;
 import com.devconnect.devconnect.model.User;
 import com.devconnect.devconnect.repository.UserRepository;
+import com.devconnect.devconnect.security.JwtService;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,6 +20,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public UserResponse register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.username())) {
@@ -30,14 +35,35 @@ public class UserService {
         user.setEmail(request.email());
         user.setPassword(passwordEncoder.encode(request.password()));
 
-        User saved = userRepository.save(user);
+        return toResponse(userRepository.save(user));
+    }
 
+    public AuthResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+
+        return new AuthResponse(jwtService.generateToken(user.getEmail()));
+    }
+
+    public UserResponse getByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+        return toResponse(user);
+    }
+
+    private UserResponse toResponse(User user) {
         return new UserResponse(
-                saved.getId(),
-                saved.getUsername(),
-                saved.getEmail(),
-                saved.getBio(),
-                saved.getCreatedAt()
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getBio(),
+                user.getCreatedAt()
         );
     }
 }
