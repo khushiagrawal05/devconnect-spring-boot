@@ -5,6 +5,8 @@ import com.devconnect.devconnect.dto.PostRequest;
 import com.devconnect.devconnect.dto.PostResponse;
 import com.devconnect.devconnect.model.Post;
 import com.devconnect.devconnect.model.User;
+import com.devconnect.devconnect.repository.CommentRepository;
+import com.devconnect.devconnect.repository.PostLikeRepository;
 import com.devconnect.devconnect.repository.PostRepository;
 import com.devconnect.devconnect.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,8 @@ public class PostService {
 
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
+    private final PostLikeRepository postLikeRepository;
 
     @Transactional
     public PostResponse create(String email, PostRequest request) {
@@ -66,6 +70,8 @@ public class PostService {
         Post post = findPost(id);
         checkOwner(post, email);
 
+        commentRepository.deleteByPostId(id);
+        postLikeRepository.deleteByPostId(id);
         postRepository.delete(post);
     }
 
