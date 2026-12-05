@@ -4,6 +4,7 @@ import com.devconnect.devconnect.dto.CommentRequest;
 import com.devconnect.devconnect.dto.CommentResponse;
 import com.devconnect.devconnect.dto.PageResponse;
 import com.devconnect.devconnect.service.CommentService;
+import com.devconnect.devconnect.service.EventBroadcaster;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,12 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class CommentController {
 
     private final CommentService commentService;
+    private final EventBroadcaster broadcaster;
 
     @PostMapping("/posts/{postId}/comments")
     public ResponseEntity<CommentResponse> create(@PathVariable Long postId,
                                                   Authentication authentication,
                                                   @Valid @RequestBody CommentRequest request) {
         CommentResponse response = commentService.create(postId, authentication.getName(), request);
+        broadcaster.publish("comment-created", response);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

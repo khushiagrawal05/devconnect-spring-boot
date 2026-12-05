@@ -3,6 +3,7 @@ package com.devconnect.devconnect.controller;
 import com.devconnect.devconnect.dto.PageResponse;
 import com.devconnect.devconnect.dto.PostRequest;
 import com.devconnect.devconnect.dto.PostResponse;
+import com.devconnect.devconnect.service.EventBroadcaster;
 import com.devconnect.devconnect.service.PostService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,11 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class PostController {
 
     private final PostService postService;
+    private final EventBroadcaster broadcaster;
 
     @PostMapping
     public ResponseEntity<PostResponse> create(Authentication authentication,
                                                @Valid @RequestBody PostRequest request) {
         PostResponse response = postService.create(authentication.getName(), request);
+        broadcaster.publish("post-created", response);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
